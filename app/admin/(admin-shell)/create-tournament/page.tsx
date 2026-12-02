@@ -1,8 +1,8 @@
 "use client"
 
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { supabase } from "@/lib/supabase"
-import { Trophy, MapPin, Calendar, Award, Loader2, PlusCircle, ArrowLeft } from "lucide-react"
+import { Trophy, MapPin, Calendar, Award, Loader2, PlusCircle, ArrowLeft, CheckCircle2, AlertCircle, X } from "lucide-react"
 import Link from "next/link"
 
 export default function CreateTournament() {
@@ -11,12 +11,29 @@ export default function CreateTournament() {
   const [date, setDate] = useState("")
   const [level, setLevel] = useState("")
   const [loading, setLoading] = useState(false)
+  
+  // Notification State
+  const [notification, setNotification] = useState<{
+    message: string;
+    type: "success" | "error" | null;
+  }>({ message: "", type: null })
+
+  // Auto-hide notification after 5 seconds
+  useEffect(() => {
+    if (notification.type) {
+      const timer = setTimeout(() => {
+        setNotification({ message: "", type: null })
+      }, 5000)
+      return () => clearTimeout(timer)
+    }
+  }, [notification])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (loading) return
+    
     if (!level) {
-      alert("Please select tournament level")
+      setNotification({ message: "Please select tournament level", type: "error" })
       return
     }
 
@@ -32,13 +49,14 @@ export default function CreateTournament() {
 
     if (error) {
       if (error.code === "23505") {
-        alert("Tournament already created")
+        setNotification({ message: "This tournament has already been created", type: "error" })
       } else {
-        alert("Error creating tournament")
+        setNotification({ message: "Error creating tournament. Please try again.", type: "error" })
       }
       console.log(error)
     } else {
-      alert("Tournament created successfully")
+      setNotification({ message: "Tournament created successfully!", type: "success" })
+      // Reset fields
       setName("")
       setLocation("")
       setDate("")
@@ -63,6 +81,26 @@ export default function CreateTournament() {
           Enter the details to launch a new competition event.
         </p>
       </div>
+
+      {/* --- NOTIFICATION BANNER --- */}
+      {notification.type && (
+        <div className={`mb-6 p-4 rounded-xl border flex items-center justify-between animate-in fade-in slide-in-from-top-2 duration-300 ${
+          notification.type === "success" 
+            ? "bg-emerald-50 border-emerald-100 text-emerald-700" 
+            : "bg-amber-50 border-amber-100 text-amber-700"
+        }`}>
+          <div className="flex items-center gap-3">
+            {notification.type === "success" ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}
+            <p className="text-sm font-medium">{notification.message}</p>
+          </div>
+          <button 
+            onClick={() => setNotification({ message: "", type: null })}
+            className="p-1 hover:bg-black/5 rounded-full transition-colors"
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       {/* --- FORM CARD --- */}
       <div className="bg-white border border-slate-200 rounded-[1.5rem] shadow-sm overflow-hidden">
@@ -138,6 +176,8 @@ export default function CreateTournament() {
                   onChange={(e) => setLevel(e.target.value)}
                 >
                   <option value="" disabled>Select Tournament Level</option>
+                  <option value="State">School Level</option>
+                  <option value="State">College Level</option>
                   <option value="District">District Level</option>
                   <option value="State">State Level</option>
                 </select>
